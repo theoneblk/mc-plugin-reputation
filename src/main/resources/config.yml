@@ -1,0 +1,262 @@
+# Show local standing in the shared WorldCore sidebar.
+display:
+  sidebar: true
+
+# Reputation configuration.
+#
+# Everything here can be applied with /reputation reload.
+config-version: 1
+
+# The furthest any single score can get from zero, in either direction.
+# 0 means unlimited.
+score-limit: 100
+
+# The reputation categories players and settlements are scored on. Keys are
+# stable ids used in commands and storage; values are either a plain display
+# name, or a map that also configures decay-toward-neutral and the
+# consecutive-severe-offense recovery floor. Add, rename, or remove
+# categories here; nothing is hard-coded.
+categories:
+  trust:
+    display-name: Trust
+    # Trust decays slowly, and three severe losses (a single loss of 3+,
+    # such as one theft below, counts as severe) with at most
+    # severe-offense-memory-days between them lock out further increases for
+    # 3 days. Good deeds in between don't clear the streak; only time does.
+    decay-per-day: 0.1
+    severe-offense-magnitude: 3
+    severe-offense-streak-threshold: 3
+    recovery-floor-days: 3
+    severe-offense-memory-days: 7
+  commerce: Commerce
+  protection: Protection
+  exploration: Exploration
+  hostility:
+    display-name: Hostility
+    # Hostility decays back toward neutral on its own. Players can also work
+    # it off; see redemption below.
+    decay-per-day: 1
+
+# Built-in event capture: translates combat, theft, and trading into ledger
+# changes. Each section can be disabled independently.
+event-capture:
+  combat:
+    enabled: true
+    # A player attacking another player (by hand or with a projectile) raises the attacker's hostility
+    # toward the victim; killing them raises it further.
+    attack-category: hostility
+    attack-delta: 2
+    kill-delta: 8
+    # Hitting or killing someone who attacked you within this many seconds is
+    # self-defense and changes nothing. 0 turns this off.
+    self-defense-seconds: 60
+    # Killing a hostile mob while standing inside a settlement's region
+    # credits protection toward that settlement.
+    defend-category: protection
+    defend-delta: 1
+    # How many kills count per player and settlement each day (UTC), so mob
+    # farms can't be used to farm reputation. 0 means unlimited.
+    defend-daily-limit: 5
+  theft:
+    enabled: true
+    # Breaking one of the protected blocks below inside a settlement's
+    # region, by hand or with an explosion, raises hostility and lowers trust toward that settlement.
+    hostility-category: hostility
+    hostility-delta: 5
+    trust-category: trust
+    trust-delta: -3
+    protected-blocks:
+      - CHEST
+      - TRAPPED_CHEST
+      - BARREL
+      - SHULKER_BOX
+    # Also count taking items out of one of those blocks without breaking it.
+    # Judged once when the container is closed, so each viewing is at most one
+    # theft; moving items around, putting them back, or taking back something
+    # deposited in the same viewing doesn't count.
+    containers: true
+    # Players own the containers they place and can always use them. This also
+    # makes taking from (or breaking) other players' containers a theft. Off,
+    # so that friends can share.
+    #
+    # Containers nobody is known to own, such as ones placed before this was
+    # tracked, belong to the settlement if an administrator set it up. In
+    # discovered villages, only generated loot chests do.
+    # "/reputation container" changes the owner.
+    player-containers: false
+  trade:
+    enabled: true
+    # Completing a trade with a villager inside a settlement's region raises
+    # commerce and trust toward that settlement.
+    # daily-limit works like defend-daily-limit above.
+    daily-limit: 5
+    commerce-category: commerce
+    commerce-delta: 1
+    trust-category: trust
+    trust-delta: 1
+  villager-aggression:
+    enabled: true
+    # Hurting a villager inside a settlement's region, by hand or with a
+    # projectile, changes standing with that settlement on every hit. Killing
+    # it adds the kill deltas on top of the final hit.
+    hostility-category: hostility
+    attack-hostility-delta: 2
+    kill-hostility-delta: 10
+    trust-category: trust
+    attack-trust-delta: -1
+    kill-trust-delta: -5
+  player-aggression:
+    enabled: true
+    # Attacking another player inside a settlement is also a crime against the
+    # settlement. Self-defense and attacking Wanted players or the settlement's
+    # own outlaws aren't. The kill deltas come on top of the final hit.
+    hostility-category: hostility
+    attack-hostility-delta: 1
+    kill-hostility-delta: 10
+    trust-category: trust
+    attack-trust-delta: 0
+    kill-trust-delta: -5
+  golem-aggression:
+    enabled: true
+    # Killing an iron golem of a settlement. Ones built by players don't count.
+    hostility-category: hostility
+    kill-hostility-delta: 10
+    trust-category: trust
+    kill-trust-delta: -5
+  exploration:
+    enabled: true
+    # The first time a player ever enters a settlement's region. Counted once
+    # per player and settlement, remembered across restarts.
+    category: exploration
+    delta: 5
+  rescue:
+    enabled: true
+    # Killing a hostile mob that hurt another player within the last
+    # window-seconds raises the killer's standing with that player, at most
+    # once per cooldown-minutes for the same two players. Cooldowns are kept
+    # in memory, so a restart clears them.
+    protection-category: protection
+    protection-delta: 3
+    trust-category: trust
+    trust-delta: 1
+    window-seconds: 15
+    cooldown-minutes: 60
+
+# A villager refuses to trade with a player whose score with the villager's
+# home settlement has risen to or above `threshold` in `category`.
+villager-trust:
+  enabled: true
+  category: hostility
+  threshold: 20
+  message: "The villager refuses to trade with you."
+
+# A player's standing with a settlement is the sum of their scores there, each
+# multiplied by its weight. Categories without a weight don't count.
+standing:
+  # Tell players when their scores or tier change, and where they stand when
+  # they enter a settlement.
+  announce: true
+  weights:
+    trust: 1
+    commerce: 0.25
+    protection: 0.5
+    exploration: 0.5
+    hostility: -1
+  # A score in this category alone can make a player distrusted or an outlaw
+  # (at 8 and 20 with the tiers below), however good their other scores are, so
+  # a good name can't excuse murder. Empty turns this off.
+  crime-category: hostility
+  # Outlaw and distrusted are at or below these; trusted and honored at or
+  # above. Everything in between is neutral.
+  tiers:
+    outlaw: -20
+    distrusted: -8
+    trusted: 30
+    honored: 100
+
+# What standing does in the world.
+consequences:
+  # Villagers don't trade with outlaws (using the villager-trust message),
+  # whatever the villager-trust section says.
+  refuse-outlaws: true
+  # Percentages added to the first item a villager asks for, rounded to whole
+  # items; negative is a discount. outlaw-percent only matters if outlaws may
+  # trade at all.
+  prices:
+    enabled: true
+    outlaw-percent: 50
+    distrusted-percent: 25
+    trusted-percent: -10
+    honored-percent: -20
+  # Iron golems inside a settlement attack outlaws they can see within range
+  # blocks. The game never lets golems built by players attack players, so
+  # only spawned ones (by villagers, /summon, or spawn eggs) do this.
+  golems:
+    enabled: true
+    range: 16
+  # Only trusted and honored players can place a hopper under a container that
+  # event-capture.theft protects.
+  block-hoppers: true
+
+# Ways to work off hostility with a settlement.
+redemption:
+  hostility-category: hostility
+  # Hostility worked off by each monster kill that counts as a defense.
+  defend-points: 1
+  # /reputation fine: pay emeralds, from anywhere.
+  fine:
+    enabled: true
+    emeralds-per-point: 2
+  # /reputation donate: give the held items while inside the settlement. Works
+  # off hostility first, then raises trust. items is how many of each are worth
+  # one point; daily-limit is how much trust a player can gain this way per
+  # settlement each day (0 means unlimited).
+  donation:
+    enabled: true
+    trust-category: trust
+    daily-limit: 5
+    items:
+      EMERALD: 2
+      IRON_INGOT: 8
+      BREAD: 16
+  # Undoing the damage of an offense gives back part of the hostility and trust
+  # it cost, in percent, rounded down; 0 turns one off. Only whoever did it can,
+  # and only within this many hours. Scores fade
+  # on their own, so high percentages and long times can make crime pay.
+  # While trust is locked after repeated offenses, only hostility is given back.
+  # /reputation me lists what can still be done.
+  amends:
+    enabled: true
+    hours: 24
+    # Putting everything taken from a container back into any of the
+    # settlement's containers. Doesn't work if a bundle was used in it.
+    returned-items-percent: 75
+    # Placing the same type of container where the destroyed one was. It then
+    # belongs to the settlement. An explosion's have to be replaced all.
+    replaced-container-percent: 50
+    # Building an iron golem in the settlement after killing one of its own.
+    rebuilt-golem-percent: 75
+    # Curing a zombie villager in the settlement after killing a villager. Only
+    # counts toward the kill itself, not the hits before it.
+    cured-villager-percent: 50
+
+# A player is Wanted once their hostility toward all other players (see
+# event-capture.combat) adds up to threshold. Anyone may attack a Wanted player
+# without any consequences. It ends when enough hostility has decayed or been
+# forgiven, and nobody has a bounty on them.
+wanted:
+  enabled: true
+  # With the default deltas, killing one player comes to about 20.
+  threshold: 40
+  # The most emeralds one player can put on another; 0 turns bounties off. Only
+  # players the Wanted one has attacked can place them.
+  max-bounty: 256
+  # Tell the whole server who becomes Wanted and about bounties.
+  announce: true
+
+# Intervals and batch sizes for the decay and persistence-flush scheduled
+# tasks, so neither does unbounded work on the main thread.
+scheduling:
+  decay-interval-seconds: 300
+  decay-batch-size: 200
+  flush-interval-seconds: 120

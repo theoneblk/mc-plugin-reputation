@@ -1,0 +1,28 @@
+name: Reputation
+version: "${version}"
+main: dev.example.reputation.ReputationPlugin
+api-version: "${apiVersion}"
+description: Tracks per-category reputation between players, and between players and settlements.
+author: Blake Randall
+depend: [WorldCore]
+commands:
+  reputation:
+    description: Inspect reputation scores and history, and administer configuration.
+    usage: /<command> me, /<command> show <player>, /<command> top [settlement], /<command> fine [settlement] [points], /<command> donate, /<command> wanted, /<command> bounty <player> <emeralds>, /<command> bounty cancel <player>, /<command> forgive <player>, /<command> get|set|history <player> <player|settlement> <target> <category> [value], /<command> container settlement|<player>, or /<command> reload
+    aliases: [rep]
+permissions:
+  reputation.view:
+    description: Look up reputation scores and history.
+    default: true
+  reputation.redeem:
+    description: Pay fines and donate to settlements.
+    default: true
+  reputation.bounty:
+    description: Place and cancel bounties, and forgive other players.
+    default: true
+  reputation.bypass:
+    description: Settlements ignore what this player does. Creative and spectator mode do the same.
+    default: false
+  reputation.admin:
+    description: Manually adjust reputation scores, set container owners, and reload the configuration.
+    default: op
