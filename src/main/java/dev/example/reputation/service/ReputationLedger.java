@@ -17,9 +17,8 @@ import java.util.function.ToIntFunction;
 
 /**
  * Current reputation scores per (player, target, category). Deliberately
- * Bukkit-free so it can be unit-tested without a server; mirrors the
- * seasoncycle {@code CalendarService} pattern of a plain in-memory model that
- * storage reads from and writes into. Not thread-safe: every mutation must
+ * Bukkit-free so it can be unit-tested without a server; a plain
+ * in-memory model that storage reads from and writes into. Not thread-safe: every mutation must
  * happen on the main thread (event listeners, commands, and the decay task).
  */
 public final class ReputationLedger {
